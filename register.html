@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>분실물 제보/등록</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+    body { background: #f4f6f9; color: #222; padding-bottom: 80px; }
+    header { background: #2563eb; color: #fff; padding: 18px 16px; text-align: center; }
+    header h1 { font-size: 20px; }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .form-card { background: #fff; padding: 18px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+    button[type="submit"] { width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 6px; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e5e7eb; display: flex; max-width: 480px; margin: 0 auto; }
+    nav a { flex: 1; text-align: center; padding: 14px 0; text-decoration: none; color: #555; font-weight: bold; font-size: 14px; }
+    nav a.active { color: #2563eb; background: #eff6ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>✏️ 습득물 / 분실물 등록</h1>
+  </header>
+
+  <div class="container">
+    <form class="form-card" id="registerForm">
+      <div class="field">
+        <label>구분</label>
+        <select id="type" required>
+          <option value="습득물">주웠어요 (습득물 제보)</option>
+          <option value="분실물">잃어버렸어요 (분실물 신고)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>물건 종류</label>
+        <select id="category" required>
+          <option value="전자기기">전자기기 (이어폰, 충전기 등)</option>
+          <option value="학용품">학용품 (필통, 교과서, 문제집 등)</option>
+          <option value="의류/가방">의류/가방 (체육복, 외투 등)</option>
+          <option value="기타">기타 (학생증, 지갑, 우산 등)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>물건 이름 및 특징</label>
+        <input type="text" id="item_name" placeholder="예: 흰색 갤럭시 버즈 케이스" required>
+      </div>
+
+      <div class="field">
+        <label>발견 또는 분실 위치</label>
+        <input type="text" id="location" placeholder="예: 본관 3층 3-1반 앞 복도" required>
+      </div>
+
+      <div class="field">
+        <label>보관 장소 또는 연락 방법</label>
+        <input type="text" id="storage" placeholder="예: 3층 교무실 분실물함 / 2-4반 홍길동" required>
+      </div>
+
+      <button type="submit" id="submitBtn">시트에 등록하기</button>
+    </form>
+  </div>
+
+  <nav>
+    <a href="index.html">🔍 찾기/목록</a>
+    <a href="register.html" class="active">✏️ 제보/등록</a>
+    <a href="stats.html">📊 분실 통계</a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = "저장 중...";
+
+      const today = new Date().toISOString().slice(0, 10);
+      const newItem = {
+        id: "LF-" + Date.now().toString().slice(-4),
+        type: document.getElementById("type").value,
+        category: document.getElementById("category").value,
+        item_name: document.getElementById("item_name").value.trim(),
+        location: document.getElementById("location").value.trim(),
+        storage: document.getElementById("storage").value.trim(),
+        status: "보관중",
+        date: today
+      };
+
+      await saveItem(newItem);
+      alert("등록이 완료되었습니다!");
+      location.href = "index.html";
+    });
+  </script>
+</body>
+</html>
