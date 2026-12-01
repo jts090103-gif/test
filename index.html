@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리학교 분실물 찾기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; }
+    body { background: #f4f6f9; color: #222; padding-bottom: 80px; }
+    header { background: #2563eb; color: #fff; padding: 18px 16px; text-align: center; }
+    header h1 { font-size: 20px; margin-bottom: 4px; }
+    header p { font-size: 13px; opacity: 0.9; }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    
+    /* 탭 버튼 (상호작용 1) */
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; padding: 10px; border: 1px solid #d1d5db; background: #fff; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    /* 검색창 (시트 활용: 검색) */
+    .search-box { display: flex; gap: 8px; margin-bottom: 14px; }
+    .search-box input, .search-box select { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; background: #fff; }
+    .search-box input { flex: 1; }
+
+    /* 목록 카드 */
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); cursor: pointer; border-left: 5px solid #2563eb; }
+    .card.lost { border-left-color: #f59e0b; }
+    .card.done { opacity: 0.6; border-left-color: #9ca3af; }
+    .badge-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-weight: bold; }
+    .badge.found { background: #dbeafe; color: #1d4ed8; }
+    .badge.lost { background: #fef3c7; color: #b45309; }
+    .status-tag { font-weight: bold; color: #16a34a; }
+    .status-tag.done { color: #6b7280; }
+    .item-title { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
+    .item-meta { font-size: 13px; color: #555; }
+
+    /* 상세 팝업 (상호작용 2) */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; padding: 16px; z-index: 100; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; padding: 20px; }
+    .modal h2 { font-size: 18px; margin-bottom: 12px; }
+    .modal-info { font-size: 14px; line-height: 1.7; margin-bottom: 16px; background: #f8fafc; padding: 12px; border-radius: 8px; }
+    .modal-actions { display: flex; gap: 8px; }
+    .btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn-primary { background: #16a34a; color: #fff; }
+    .btn-close { background: #e5e7eb; color: #222; }
+
+    /* 하단 고정 메뉴 (페이지 이동) */
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e5e7eb; display: flex; max-width: 480px; margin: 0 auto; }
+    nav a { flex: 1; text-align: center; padding: 14px 0; text-decoration: none; color: #555; font-weight: bold; font-size: 14px; }
+    nav a.active { color: #2563eb; background: #eff6ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔍 우리학교 분실물 센터</h1>
+    <p>잃어버린 물건을 찾고 주운 물건을 제보하세요</p>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setTab('전체', this)">전체</button>
+      <button class="tab-btn" onclick="setTab('습득물', this)">주웠어요</button>
+      <button class="tab-btn" onclick="setTab('분실물', this)">잃어버렸어요</button>
+    </div>
+
+    <div class="search-box">
+      <select id="categoryFilter" onchange="renderList()">
+        <option value="전체">전체 종류</option>
+        <option value="전자기기">전자기기</option>
+        <option value="학용품">학용품</option>
+        <option value="의류/가방">의류/가방</option>
+        <option value="기타">기타</option>
+      </select>
+      <input type="text" id="searchInput" placeholder="물건 이름이나 위치 검색..." oninput="renderList()">
+    </div>
+
+    <div id="listContainer">불러오는 중...</div>
+  </div>
+
+  <!-- 상세 정보 팝업 -->
+  <div class="modal-bg" id="detailModal">
+    <div class="modal">
+      <h2 id="mTitle">물건 상세 정보</h2>
+      <div class="modal-info" id="mBody"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="mCompleteBtn">찾음완료 처리</button>
+        <button class="btn btn-close" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <a href="index.html" class="active">🔍 찾기/목록</a>
+    <a href="register.html">✏️ 제보/등록</a>
+    <a href="stats.html">📊 분실 통계</a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    let allItems = [];
+    let currentTab = "전체";
+
+    async function init() {
+      allItems = await fetchItems();
+      renderList();
+    }
+
+    function setTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderList();
+    }
+
+    function renderList() {
+      const cat = document.getElementById("categoryFilter").value;
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+      const container = document.getElementById("listContainer");
+
+      const filtered = allItems.filter(item => {
+        const matchTab = currentTab === "전체" || item.type === currentTab;
+        const matchCat = cat === "전체" || item.category === cat;
+        const matchKey = !keyword ||
+          item.item_name.toLowerCase().includes(keyword) ||
+          item.location.toLowerCase().includes(keyword);
+        return matchTab && matchCat && matchKey;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = "<p style='text-align:center; padding:30px; color:#666;'>조건에 맞는 물건이 없습니다.</p>";
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="card ${item.type === '분실물' ? 'lost' : ''} ${item.status === '찾음완료' ? 'done' : ''}" onclick='openModal("${item.id}")'>
+          <div class="badge-row">
+            <span class="badge ${item.type === '분실물' ? 'lost' : 'found'}">${item.type} · ${item.category}</span>
+            <span class="status-tag ${item.status === '찾음완료' ? 'done' : ''}">${item.status}</span>
+          </div>
+          <div class="item-title">${item.item_name}</div>
+          <div class="item-meta">📍 ${item.location} · 📅 ${item.date}</div>
+        </div>
+      `).join("");
+    }
+
+    function openModal(id) {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById("mTitle").innerText = item.item_name;
+      document.getElementById("mBody").innerHTML = `
+        <b>구분:</b> ${item.type} (${item.category})<br>
+        <b>발견/분실 위치:</b> ${item.location}<br>
+        <b>보관 장소/연락처:</b> ${item.storage}<br>
+        <b>등록일:</b> ${item.date}<br>
+        <b>현재 상태:</b> ${item.status}
+      `;
+      const btn = document.getElementById("mCompleteBtn");
+      if (item.status === "찾음완료") {
+        btn.style.display = "none";
+      } else {
+        btn.style.display = "block";
+        btn.onclick = async () => {
+          await completeItem(item.id);
+          closeModal();
+          allItems = await fetchItems();
+          renderList();
+        };
+      }
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("detailModal").classList.remove("open");
+    }
+
+    init();
+  </script>
+</body>
+</html>
